@@ -151,6 +151,8 @@ export default function TienIch() {
             src={cmsImage('amenities.map', mapImage)}
           className="img-fluid"
           alt="Sơ đồ tiện ích Palm City"
+          loading="lazy"
+          decoding="async"
         />
 
         {/* ================= 40 ĐIỂM GHIM ================= */}

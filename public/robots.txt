@@ -1,0 +1,6 @@
+# canho-palmriver.com.vn trùng nội dung với canho-palmriver.vn.
+# Trang dùng <meta name="robots" content="noindex, follow"> nên KHÔNG chặn crawl ở đây
+# (chặn thì Google không đọc được thẻ noindex). Không khai báo sitemap.
+User-agent: *
+Allow: /
+Disallow: /thank-you

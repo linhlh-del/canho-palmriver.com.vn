@@ -23,6 +23,8 @@ import News from "./components/News/News.jsx";
 import NewsPage from "./components/News/NewsPage/NewsPage.jsx";
 import NewsDetailPage from "./components/News/NewsDetailPage/NewsDetailPage.jsx";
 import Layout from "./components/Layout/Layout.jsx";
+import { trackPopupOpen } from "./utils/gtm.js";
+import NotFound from "./components/NotFound/NotFound.jsx";
 import { orderSections, cmsSeo } from "./cms/content.js";
 import { buildCmsSchema } from './cms/schema.js';
 import { cmsPageView } from './cms/tracker';
@@ -104,7 +106,10 @@ function HomePage({ onOpenModal }) {
 function App() {
   const [showModal, setShowModal] = useState(false);
 
-  const openModal = () => setShowModal(true);
+  const openModal = () => {
+    setShowModal(true);
+    trackPopupOpen();
+  };
   const closeModal = () => setShowModal(false);
 
   return (
@@ -119,6 +124,8 @@ function App() {
           element={<NewsDetailPage onOpenModal={openModal} />}
         />
         <Route path="/thank-you" element={<ThankYou />} />
+        {/* Soft 404 (S3): URL lạ không render trang chủ nữa, trang 404 có noindex */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <PopUp isOpen={showModal} onClose={closeModal} />
     </>

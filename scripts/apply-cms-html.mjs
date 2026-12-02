@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCmsEnv } from './load-cms-env.mjs';
 import { buildCmsSchema } from '../src/cms/schema.js';
@@ -10,7 +10,7 @@ loadCmsEnv(root);
 const dist = join(root, 'dist');
 const contentFile = join(root, 'src/generated/cms-content.json');
 const cms = existsSync(contentFile) ? JSON.parse(readFileSync(contentFile, 'utf8')) : {};
-const schema = buildCmsSchema(basename(root));
+const schema = buildCmsSchema('palm-river-no-rever');
 const original = readFileSync(join(dist, 'index.html'), 'utf8');
 const siteUrl = (process.env.CMS_SITE_URL || original.match(/<link\s+rel="canonical"\s+href="([^"]+)"/i)?.[1] || '').replace(/\/$/, '');
 const esc = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -47,8 +47,29 @@ function applyHead(html) {
   return html;
 }
 
+/* Preload ảnh LCP + font chính (review C2/C4). Tên file có hash nên tìm trong dist/assets sau khi build. */
+function preloadHints(html) {
+  let files = [];
+  try { files = readdirSync(join(dist, 'assets')); } catch { return html; }
+  const find = (re) => files.find((f) => re.test(f));
+  const tags = [];
+  const heroMobile = find(/^palm-city-hero-960-[\w-]+\.webp$/);
+  const hero = find(/^palm-city-hero-(?!960)[\w-]+\.webp$/);
+  const heroCms = cms.images?.['hero.image']?.src;
+  if (heroCms) tags.push(`<link rel="preload" as="image" href="${esc(heroCms)}" fetchpriority="high" />`);
+  else if (hero && heroMobile) tags.push(`<link rel="preload" as="image" href="/assets/${hero}" imagesrcset="/assets/${heroMobile} 960w, /assets/${hero} 1920w" imagesizes="100vw" fetchpriority="high" />`);
+  const bg = find(/^(bg-web|area-\d)-[\w-]+\.jpg$/); // nền bg-web.jpg (Vite gộp các file trùng nội dung area-1..4)
+  if (bg) tags.push(`<link rel="preload" as="image" href="/assets/${bg}" />`);
+  const font = find(/^DVNBeaufort-Regular-[\w-]+\.woff2$/);
+  if (font) tags.push(`<link rel="preload" as="font" type="font/woff2" href="/assets/${font}" crossorigin />`);
+  if (!tags.length || html.includes('rel="preload" as="image"')) return html;
+  const block = tags.map((tag) => `\n    ${tag}`).join('');
+  return html.replace(/<meta charset="UTF-8" \/>/i, (m) => m + block);
+}
+
 function render(path) {
   let html = applyHead(original);
+  if (path === '/') html = preloadHints(html);
   const spec = schema.seo.find((item) => item.path === path);
   const override = cms.seo?.[path] || {};
   const values = path === '/' ? (override.vi || override) : { ...spec?.default, ...(override.vi || override) };
